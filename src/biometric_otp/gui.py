@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import time
 import tkinter as tk
+import traceback
 from tkinter import messagebox, ttk
 from typing import Optional
 
@@ -131,13 +132,22 @@ class OtpDemoApp:
             self.cap = None
             return
 
-        self.tracker = HandTracker(max_num_hands=self.profile.max_hands)
+        try:
+            self.tracker = HandTracker(max_num_hands=self.profile.max_hands)
+        except Exception as exc:  # noqa: BLE001 - surface any init failure to the user
+            traceback.print_exc()
+            messagebox.showerror("Hand tracker error", f"Failed to start MediaPipe Hands:\n{exc}")
+            self.cap.release()
+            self.cap = None
+            return
+
         self.start_time = time.time()
         self.running = True
         self.current_name = name
         self.start_btn.config(state=tk.DISABLED)
         self.reset_btn.config(state=tk.NORMAL)
         self.stop_btn.config(state=tk.NORMAL)
+        self.status_var.set(f"Camera {self.camera_var.get()} opened. Show your first digit.")
         self._tick()
 
     def reset_test(self) -> None:
@@ -161,27 +171,43 @@ class OtpDemoApp:
     def _tick(self) -> None:
         if not self.running or self.cap is None or self.session is None or self.profile is None:
             return
-        ok, frame = self.cap.read()
-        if not ok:
-            self.status_var.set("Camera read failed.")
-            self.root.after(FRAME_INTERVAL_MS, self._tick)
+
+        try:
+            ok, frame = self.cap.read()
+            if not ok or frame is None:
+                self._camera_fail_count = getattr(self, "_camera_fail_count", 0) + 1
+                self.status_var.set(f"Camera read failed ({self._camera_fail_count}x). Check that no "
+                                     f"other app is using the camera and that camera access is allowed "
+                                     f"for desktop apps in Windows privacy settings.")
+                if self._camera_fail_count >= 100:
+                    messagebox.showerror("Camera error",
+                                         "No frames received after 100 attempts. Stopping camera.")
+                    self.stop_camera()
+                    return
+                self.root.after(FRAME_INTERVAL_MS, self._tick)
+                return
+            self._camera_fail_count = 0
+
+            frame = cv2.flip(frame, 1)
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            hands = self.tracker.process(rgb)
+
+            digit = None
+            if hands:
+                hand_counts = [count_fingers(h.landmarks, h.handedness) for h in hands]
+                digit = DEFAULT_SCHEME.digit_from_hands(hand_counts, self.profile)
+
+            state = self.session.submit_reading(digit)
+            self.status_var.set(
+                f"Progress: {self.session.progress}  Code so far: {self.session.code or '-'}\n"
+                f"State: {state.value}  Reading: {digit if digit is not None else '-'}"
+            )
+            self._render_frame(frame)
+        except Exception as exc:  # noqa: BLE001 - never let a frame error silently freeze the UI
+            traceback.print_exc()
+            messagebox.showerror("Unexpected error", f"{type(exc).__name__}: {exc}\n\nSee console for details.")
+            self.stop_camera()
             return
-
-        frame = cv2.flip(frame, 1)
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        hands = self.tracker.process(rgb)
-
-        digit = None
-        if hands:
-            hand_counts = [count_fingers(h.landmarks, h.handedness) for h in hands]
-            digit = DEFAULT_SCHEME.digit_from_hands(hand_counts, self.profile)
-
-        state = self.session.submit_reading(digit)
-        self.status_var.set(
-            f"Progress: {self.session.progress}  Code so far: {self.session.code or '-'}\n"
-            f"State: {state.value}  Reading: {digit if digit is not None else '-'}"
-        )
-        self._render_frame(frame)
 
         if state == EntryState.COMPLETE:
             self._finish_attempt()

@@ -1,4 +1,10 @@
-opencv-python>=4.9.0
-mediapipe>=0.10.14
-numpy>=1.26.0
+# Pinned exactly: mediapipe>=0.10.14 resolves to mediapipe 1.0.x on PyPI,
+# which removed the legacy `mp.solutions.hands` API this project uses (the
+# Tasks API replacement needs separately downloaded .task model files).
+# 0.10.21 is the last line still exposing `mp.solutions.hands`.
+mediapipe==0.10.21
+# mediapipe 0.10.x requires numpy<2; opencv-python>=4.11 requires numpy>=2,
+# so both are pinned together to avoid a resolver conflict.
+numpy>=1.26.0,<2.0.0
+opencv-python==4.10.0.84
 Pillow>=10.0.0
