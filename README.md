@@ -74,6 +74,7 @@ docs/ROADMAP.md, docs/research_references.md
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+pip install -e .   # installs this package itself, so `python -m biometric_otp...` resolves
 
 # Run the unit tests (no camera required)
 pytest -q
@@ -82,6 +83,10 @@ pytest -q
 python -m biometric_otp.cli --mode computer
 python -m biometric_otp.cli --mode mobile --camera 0
 ```
+
+If you skip `pip install -e .`, use the `examples/` scripts instead
+(`python examples/demo_webcam_otp.py`, `python examples/run_gui.py`), which
+add `src/` to `sys.path` themselves.
 
 When run without `--otp`, the demo generates a random 6-digit code and prints
 it to the console so you can practice entering it with gestures. Pass
