@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.vscode/
+*.log
+
+# Local captures / debug frames (never commit biometric imagery)
+captures/
+*.mp4
+*.avi
+*.png
+*.jpg
+*.jpeg
+!docs/**/*.png
+!docs/**/*.jpg
+
+# Secrets / local config
+.env
+secrets.json
