@@ -113,6 +113,10 @@ class OTPVerifier:
     def attempts_remaining(self) -> int:
         return max(0, self.max_attempts - self._attempts)
 
+    @property
+    def attempts_made(self) -> int:
+        return self._attempts
+
     def check(self, candidate_code: str) -> bool:
         if self._locked:
             return False

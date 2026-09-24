@@ -25,3 +25,6 @@ captures/
 # Secrets / local config
 .env
 secrets.json
+
+# Local demo/test results database (contains participant names - do not commit)
+data/

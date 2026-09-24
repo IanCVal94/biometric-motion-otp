@@ -57,10 +57,13 @@ src/biometric_otp/
   modes.py               mobile vs computer profiles (hand count, digit range)
   otp_session.py         debounced digit-confirmation state machine + verifier
   security.py             salted/hashed OTP storage, constant-time compare
+  results_store.py         local SQLite storage of per-participant demo results
   cli.py                   webcam demo entry point
+  gui.py                   Tkinter demo GUI (named participants, results, history)
   motion_id.py             Phase 2 interface stub (not yet implemented)
   face_auth.py             Phase 3 interface stub (not yet implemented)
 examples/demo_webcam_otp.py   run the webcam demo without installing the package
+examples/run_gui.py            run the Tkinter demo GUI without installing the package
 tests/                          unit tests (no camera / mediapipe needed for most)
 docs/ROADMAP.md, docs/research_references.md
 ```
@@ -84,6 +87,45 @@ When run without `--otp`, the demo generates a random 6-digit code and prints
 it to the console so you can practice entering it with gestures. Pass
 `--otp 202512` to test against a specific code. Press `q` to quit, `r` to
 reset the current attempt.
+
+## Demo GUI (for showing this to other people)
+
+For live demos with multiple people testing the system, use the Tkinter GUI
+instead of the bare CLI window:
+
+```powershell
+python -m biometric_otp.gui
+# or, without installing the package:
+python examples/run_gui.py
+```
+
+What it gives you over the CLI demo:
+
+- **Name field is required** before a test can start. Behind the scenes this
+  is looked up in a local SQLite database
+  (`data/results.db`, created automatically, git-ignored), so the app tells
+  you up front whether this is a **new participant** or someone
+  **returning** (with their session count and past success rate).
+- Live camera feed with the same progress/state overlay as the CLI, embedded
+  directly in the window.
+- A **results panel** after each attempt showing match/mismatch, time taken,
+  which attempt number it was, and the participant's lifetime stats.
+- A **"View history"** button that opens a table of every participant tested
+  so far (sessions run, successful count, first/last seen) — handy for
+  showing a group how the demo has gone across everyone who has tried it.
+- Mode (mobile/computer), a custom OTP, and camera index are all pickable
+  from the form, same as the CLI's `--mode`/`--otp`/`--camera` flags.
+
+Notes:
+
+- Only completed 6-digit attempts are recorded (an aborted/half-entered
+  attempt isn't saved). A mismatch doesn't end the session — it resets the
+  gesture entry so the same person can retry, up to `OTPVerifier`'s attempt
+  lockout, same as the CLI.
+- The database only stores names, timestamps, mode, pass/fail, duration, and
+  attempt number — never the raw OTP or any camera imagery.
+- `data/` is git-ignored on purpose since it accumulates participant names;
+  delete `data/results.db` any time to reset the demo history.
 
 ## Security notes
 
