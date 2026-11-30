@@ -17,7 +17,7 @@ import time
 from .counting_scheme import DEFAULT_SCHEME
 from .finger_counter import count_fingers
 from .hand_tracking import HandTracker
-from .modes import Mode, get_profile
+from .modes import Mode, get_profile, validate_demo_otp
 from .otp_session import EntryState, OTPEntrySession, OTPVerifier
 from .security import generate_numeric_otp, hash_otp
 
@@ -38,6 +38,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def run(args: argparse.Namespace) -> int:
+    profile = get_profile(args.mode)
+    expected_otp = (
+        generate_numeric_otp(profile.otp_length, profile.max_digit)
+        if args.otp is None else args.otp
+    )
+    try:
+        validate_demo_otp(expected_otp, profile)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
     try:
         import cv2
     except ImportError:
@@ -45,9 +56,7 @@ def run(args: argparse.Namespace) -> int:
               file=sys.stderr)
         return 1
 
-    profile = get_profile(args.mode)
-    expected_otp = args.otp or generate_numeric_otp(profile.otp_length)
-    if not args.otp:
+    if args.otp is None:
         print(f"[demo] Generated OTP to enter with gestures: {expected_otp}")
     verifier = OTPVerifier(hashed_otp=hash_otp(expected_otp))
     session = OTPEntrySession(profile=profile, stable_frames_required=args.stable_frames)

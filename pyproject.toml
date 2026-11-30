@@ -9,9 +9,11 @@ description = "Gesture-based biometric OTP entry (finger counting) with a roadma
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
-    "opencv-python>=4.9.0",
-    "mediapipe>=0.10.14",
-    "numpy>=1.26.0",
+    "cryptography>=42",
+    "opencv-python==4.10.0.84",
+    "mediapipe==0.10.21",
+    "numpy>=1.26.0,<2.0.0",
+    "Pillow>=10.0.0",
 ]
 
 [tool.setuptools.packages.find]

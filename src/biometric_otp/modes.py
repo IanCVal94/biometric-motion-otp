@@ -50,3 +50,13 @@ MODE_PROFILES: dict[Mode, ModeProfile] = {
 def get_profile(mode: Mode | str) -> ModeProfile:
     mode = Mode(mode)
     return MODE_PROFILES[mode]
+
+
+def validate_demo_otp(otp: str, profile: ModeProfile) -> None:
+    """Reject codes that cannot be entered using the selected demo mode."""
+    allowed = "0123456789"[profile.min_digit:profile.max_digit + 1]
+    if len(otp) != profile.otp_length or any(digit not in allowed for digit in otp):
+        raise ValueError(
+            f"OTP must contain exactly {profile.otp_length} digits "
+            f"from {profile.min_digit} to {profile.max_digit} for {profile.mode.value} mode."
+        )

@@ -1,5 +1,11 @@
 # Roadmap
 
+Phase 1 and experimental Phase 2 and Phase 3 baselines are implemented. They
+are not validated biometric authentication or evidence of security. Phase 4
+remains a research goal. See
+[DEMO_AND_RESEARCH.md](DEMO_AND_RESEARCH.md) for phase-specific validation
+and study guidance.
+
 ## Phase 1 — 6-digit gesture OTP entry (this repo, MVP focus)
 - ✅ MediaPipe Hands landmark extraction (`hand_tracking.py`)
 - ✅ Orientation-agnostic finger counting per hand (`finger_counter.py`)
@@ -17,20 +23,25 @@
 ## Phase 2 — Motion-ID (dynamic gesture) biometrics
 Move from "what digit did you show" to "how did *you* show it" — a
 behavioral biometric layer on top of the OTP digits.
+- Experimental GUI baseline: three fixed-code enrollment repetitions,
+  encrypted local template, and subsequent OTP-plus-motion comparison.
+  See [MOTION_ID_RESEARCH.md](MOTION_ID_RESEARCH.md). The handcrafted
+  embedding and heuristic threshold have not been evaluated as biometrics.
 - Investigate/integrate ideas from:
   - [PB-Net-v2](https://github.com/SWJTU-GDS/PB-Net-v2)
   - [SCUT-DHGA](https://github.com/SCUT-BIP-Lab/SCUT-DHGA)
-- Add a sequence embedding model (see `motion_id.py` stub) trained per-user,
-  compared against an enrolled template rather than just checking digit values.
-- This turns finger-counted OTP entry into a two-factor gesture: *something you
-  know* (the code) fused with *something you are* (how you move).
+- Investigate a pretrained sequence model and independently evaluate genuine
+  and impostor trials before making any two-factor or accuracy claims.
 
 ## Phase 3 — Face authentication (secondary factor)
-- Only applies when a stationary front camera is available (mobile front
-  camera, or a computer's webcam) — always a secondary step *after* digit entry,
-  never a replacement for it.
-- MediaPipe Face Mesh for landmarks; a face-embedding model for template matching.
-- See `face_auth.py` stub.
+- Experimental GUI face enrollment and verification with a stationary
+  front-facing camera, after a correct code (and successful motion verification
+  when selected). See [FACE_AUTH_GUIDE.md](FACE_AUTH_GUIDE.md).
+- Uses OpenCV Zoo YuNet five-point landmarks and pretrained SFace embeddings
+  instead of MediaPipe Face Mesh. Face Mesh was not necessary for the chosen
+  model's alignment and does not provide liveness or identity by itself.
+- Model and threshold require independent evaluation; no liveness or replay
+  protection is implemented.
 
 ## Phase 4 — Liveness, LSH, and hardening
 - Liveness checks (blink/challenge-response, texture cues) to resist photo/video replay.

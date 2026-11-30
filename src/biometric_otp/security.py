@@ -39,8 +39,10 @@ def verify_otp(otp: str, hashed: HashedOtp) -> bool:
     return hmac.compare_digest(candidate, hashed.digest)
 
 
-def generate_numeric_otp(length: int = 6) -> str:
+def generate_numeric_otp(length: int = 6, max_digit: int = 9) -> str:
     """Cryptographically-secure random numeric OTP, for demos/testing."""
     import secrets
 
-    return "".join(str(secrets.randbelow(10)) for _ in range(length))
+    if length <= 0 or not 0 <= max_digit <= 9:
+        raise ValueError("OTP length must be positive and max_digit must be between 0 and 9.")
+    return "".join(str(secrets.randbelow(max_digit + 1)) for _ in range(length))

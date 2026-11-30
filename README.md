@@ -18,7 +18,7 @@ that same 6-digit code by holding up fingers to a camera instead:
 - **Computer**: both hands are free, so digits are **0-9** (sum of fingers
   across both hands), also 6 gestures -> 6-digit code.
 - **Front camera** (mobile or computer) additionally opens the door to a
-  secondary face-authentication step (Phase 3 — not yet implemented).
+  secondary experimental face-verification step (Phase 3).
 
 Finger-counting conventions differ across cultures (some single-hand systems
 represent 6-10 with distinct shapes instead of switching hands). Phase 1
@@ -26,7 +26,7 @@ deliberately isolates this behind a pluggable `CountingScheme` so
 region-specific gesture systems can be added later — see
 [docs/research_references.md](docs/research_references.md).
 
-## Status: Phase 1 (MVP) — 6-digit OTP entry via finger counting
+## Status: OTP entry and experimental motion and face matching
 
 This is the current, working focus of the repo:
 
@@ -41,7 +41,14 @@ This is the current, working focus of the repo:
 5. Compare the entered code against a salted/hashed expected OTP using a
    constant-time check, with attempt lockout.
 
-Later phases (motion-ID gesture biometrics, face auth, liveness + LSH) are
+The GUI also supports an **experimental Phase 2 motion baseline**: enroll
+three repetitions of a fixed demo code and compare a later repetition with
+the encrypted local template. It is not a pretrained model, validated
+biometric authentication, or replay protection. Follow the
+[motion-ID guide](docs/MOTION_ID_RESEARCH.md) for consent, setup, data
+handling, and interpretation.
+
+Further work (validation, liveness + LSH) is
 tracked in [docs/ROADMAP.md](docs/ROADMAP.md) and referenced research is in
 [docs/research_references.md](docs/research_references.md), including:
 - https://github.com/SWJTU-GDS/PB-Net-v2
@@ -60,8 +67,10 @@ src/biometric_otp/
   results_store.py         local SQLite storage of per-participant demo results
   cli.py                   webcam demo entry point
   gui.py                   Tkinter demo GUI (named participants, results, history)
-  motion_id.py             Phase 2 interface stub (not yet implemented)
-  face_auth.py             Phase 3 interface stub (not yet implemented)
+  motion_id.py             experimental motion embeddings and comparison
+  motion_store.py          encrypted templates and motion result metadata
+  face_auth.py             local face detection and pretrained face embedding
+  face_store.py            encrypted face templates and local result metadata
 examples/demo_webcam_otp.py   run the webcam demo without installing the package
 examples/run_gui.py            run the Tkinter demo GUI without installing the package
 tests/                          unit tests (no camera / mediapipe needed for most)
@@ -69,6 +78,11 @@ docs/ROADMAP.md, docs/research_references.md
 ```
 
 ## Quickstart
+
+TEST QUICK WITH THIS:
+.\.venv\Scripts\Activate.ps1
+pip install -e .
+python -m biometric_otp.gui
 
 ```powershell
 python -m venv .venv
@@ -91,7 +105,8 @@ add `src/` to `sys.path` themselves.
 When run without `--otp`, the demo generates a random 6-digit code and prints
 it to the console so you can practice entering it with gestures. Pass
 `--otp 202512` to test against a specific code. Press `q` to quit, `r` to
-reset the current attempt.
+reset the current attempt. Random codes use only digits available in the
+selected mode; supplied codes must be six ASCII digits in that mode's range.
 
 ## Demo GUI (for showing this to other people)
 
@@ -120,6 +135,15 @@ What it gives you over the CLI demo:
   showing a group how the demo has gone across everyone who has tried it.
 - Mode (mobile/computer), a custom OTP, and camera index are all pickable
   from the form, same as the CLI's `--mode`/`--otp`/`--camera` flags.
+- When the OTP is generated automatically, it remains visible in the setup
+  panel until the camera is stopped. This is for demonstrations, not secret
+  delivery in a real authentication system.
+- Opt-in motion enrollment and verification with a fixed demonstration code
+  and passphrase; see [docs/MOTION_ID_RESEARCH.md](docs/MOTION_ID_RESEARCH.md).
+  Motion results are separate from the Phase 1 history panel.
+- Opt-in experimental face enrollment and verification after gesture entry.
+  Models must be downloaded separately; see
+  [docs/FACE_AUTH_GUIDE.md](docs/FACE_AUTH_GUIDE.md).
 
 Notes:
 
@@ -127,8 +151,9 @@ Notes:
   attempt isn't saved). A mismatch doesn't end the session — it resets the
   gesture entry so the same person can retry, up to `OTPVerifier`'s attempt
   lockout, same as the CLI.
-- The database only stores names, timestamps, mode, pass/fail, duration, and
-  attempt number — never the raw OTP or any camera imagery.
+- Phase 1 stores names, timestamps, mode, pass/fail, duration, and attempt
+  number. Opt-in motion and face steps add encrypted biometric templates and
+  plaintext event metadata. No raw OTP or camera imagery is stored.
 - `data/` is git-ignored on purpose since it accumulates participant names;
   delete `data/results.db` any time to reset the demo history.
 
@@ -150,3 +175,6 @@ pytest -q
 Finger-counting and OTP-session tests use synthetic landmark data
 (`tests/landmark_builders.py`) so they run without a camera or the
 `mediapipe` package installed.
+
+For a step-by-step demonstration, research protocol, and limitations of the
+current data, see [docs/DEMO_AND_RESEARCH.md](docs/DEMO_AND_RESEARCH.md).
